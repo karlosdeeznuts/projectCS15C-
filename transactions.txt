@@ -1,0 +1,2 @@
+29/09/2025 8:29:16 pm, karlos, Deposit, 1000, Fee: 0, Balance: 1000
+29/09/2025 8:29:24 pm, karlos, Withdraw, 500, Fee: 10, Balance: 490
