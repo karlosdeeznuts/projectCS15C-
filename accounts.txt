@@ -1,1 +1,5 @@
-karlos,12345678,490
+karlos,12345678,990
+meow,meow,925
+hi,123456,90
+hehe,meow,0
+okay,123,0

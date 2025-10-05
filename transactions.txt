@@ -1,2 +1,9 @@
 29/09/2025 8:29:16 pm, karlos, Deposit, 1000, Fee: 0, Balance: 1000
 29/09/2025 8:29:24 pm, karlos, Withdraw, 500, Fee: 10, Balance: 490
+10/2/2025 10:29:19 PM, hi, Deposit, 500, Fee: 0, Balance: 500
+10/2/2025 10:29:30 PM, hi, Withdraw, 400, Fee: 10, Balance: 90
+10/2/2025 10:36:45 PM, meow, Deposit, 500, Fee: 0, Balance: 500
+10/2/2025 10:36:55 PM, meow, Withdraw, 50, Fee: 10, Balance: 440
+10/2/2025 10:37:00 PM, meow, Deposit, 1000, Fee: 0, Balance: 1440
+10/2/2025 10:37:06 PM, meow, Transfer Sent -> karlos, 500, Fee: 15, Balance: 925
+10/2/2025 10:37:06 PM, karlos, Transfer Received -> meow, 500, Fee: 0, Balance: 990
