@@ -149,9 +149,25 @@ namespace BankingSystem
                 BackColor = Theme.Panel,
                 Dock = DockStyle.Fill,
                 Padding = new Padding(28),
+                // margin so the shadow won’t look clipped next to neighbors
+                Margin = new Padding(12)
             };
+
             Round(p, 14);
-            p.Paint += (s, e) =>
+
+            // attach the normal drop shadow AFTER the panel has a parent
+            this.Load += delegate
+            {
+                if (p.Parent != null)
+                {
+                    // cornerRadius: 14 (matches your Round), yOffset: 8, blur: 24, opacity ~15% (38)
+                    AddDropShadow(p, cornerRadius: 14, yOffset: 5, blur: 15, maxAlpha: 10);
+
+
+                }
+            };
+
+            p.Paint += delegate (object s, PaintEventArgs e)
             {
                 using (var pen = new Pen(Color.FromArgb(235, 238, 243)))
                 {
@@ -162,6 +178,7 @@ namespace BankingSystem
             };
             return p;
         }
+
 
         private Label H1(string text) => new Label
         {
@@ -355,10 +372,17 @@ namespace BankingSystem
             stack.Controls.Add(DashboardButton("View Transactions", ViewTransactions));
 
             var logout = GhostButton("Logout");
-            logout.BackColor = Color.White;
+            logout.BackColor = Color.Pink;
             logout.Click += (s, e) => { currentUser = null; ShowLoginScreen(); };
             stack.Controls.Add(new Panel() { Height = 10, Dock = DockStyle.Top });
             stack.Controls.Add(logout);
+
+            logout.ForeColor = Color.FromArgb(220, 53, 69);           // red text
+            logout.FlatStyle = FlatStyle.Flat;
+            logout.FlatAppearance.BorderColor = Color.FromArgb(220, 53, 69);
+            logout.FlatAppearance.BorderSize = 1;
+            logout.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 245, 246); // light red hover
+            logout.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 235, 238); // press
 
             shell.Controls.Add(stack);
         }
@@ -514,7 +538,11 @@ namespace BankingSystem
             var label = new Label { Text = prompt, AutoSize = true, ForeColor = Theme.Text, Font = new Font(new FontFamily(Theme.FontFamily), 10f, FontStyle.Bold) };
             var input = ModernTextBox();
             var ok = PrimaryButton("OK");
-            ok.Dock = DockStyle.Right;
+            ok.AutoSize = true;                    // let it size to content
+            ok.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            ok.Padding = new Padding(12, 6, 12, 6); // width/height control (smaller)
+            ok.Margin = new Padding(8, 0, 0, 0);
+            ok.Anchor = AnchorStyles.Right;
 
             ok.Click += (s, e) => dlg.DialogResult = DialogResult.OK;
 
@@ -533,6 +561,61 @@ namespace BankingSystem
             dlg.AcceptButton = ok;
 
             return dlg.ShowDialog(this) == DialogResult.OK ? input.Text : "";
+        }
+        // Rounded rectangle path
+        private static GraphicsPath RoundedRect(Rectangle r, int radius)
+        {
+            int d = radius * 2;
+            var gp = new GraphicsPath();
+            gp.AddArc(r.X, r.Y, d, d, 180, 90);
+            gp.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            gp.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            gp.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            gp.CloseFigure();
+            return gp;
+        }
+
+        // Attach a normal (soft) drop shadow drawn on the parent, under the panel
+        private static void AddDropShadow(Panel child, int cornerRadius, int yOffset, int blur, int maxAlpha /*0-255*/)
+        {
+            if (child.Parent == null) return;
+
+            // keep parent repainted when panel moves/resizes/visibility changes
+            EventHandler invalidate = delegate (object s, EventArgs e) { if (child.Parent != null) child.Parent.Invalidate(); };
+            child.Move += invalidate;
+            child.SizeChanged += invalidate;
+            child.VisibleChanged += invalidate;
+
+            // draw the shadow on the parent surface
+            child.Parent.Paint += delegate (object s, PaintEventArgs e)
+            {
+                if (!child.Visible) return;
+
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+
+                // base rect (same size as panel) shifted down for shadow
+                Rectangle baseRect = new Rectangle(child.Left, child.Top + yOffset, child.Width, child.Height);
+
+                // simple soft shadow by stacking expanded translucent rounded rects
+                int layers = blur;                 // e.g., 20–28 feels natural
+                for (int i = layers; i >= 1; i--)
+                {
+                    // outward growth per layer
+                    int inflate = i;
+
+                    // fade alpha toward the outside
+                    float t = (float)i / (layers + 1);      // 1..0
+                    int a = (int)(maxAlpha * (1f - t));     // center strongest, edges weaker
+
+                    Rectangle r = Rectangle.Inflate(baseRect, inflate, inflate);
+                    using (var path = RoundedRect(r, cornerRadius + inflate))
+                    using (var br = new SolidBrush(Color.FromArgb(a, 0, 0, 0)))
+                    {
+                        g.FillPath(br, path);
+                    }
+                }
+            };
         }
     }
 }
